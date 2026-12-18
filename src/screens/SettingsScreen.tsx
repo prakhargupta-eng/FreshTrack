@@ -24,9 +24,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onClearAllData }
     storageService.saveSettings(settings);
   }, [settings]);
 
-  const cycleCategoryDays = (cat: ProductCategory) => {
+  const adjustCategoryDays = (cat: ProductCategory, delta: number) => {
     const current = settings.categoryExpiryDays[cat] ?? DEFAULT_SETTINGS.categoryExpiryDays[cat];
-    const next = current >= 60 ? 2 : current >= 14 ? 45 : current + 2;
+    const next = Math.max(1, current + delta);
     setSettings(prev => ({
       ...prev,
       categoryExpiryDays: {
@@ -99,9 +99,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onClearAllData }
         {EDITABLE_CATEGORIES.map(cat => (
           <View key={cat} style={styles.row}>
             <Text style={styles.label}>{cat}</Text>
-            <TouchableOpacity style={styles.pill} onPress={() => cycleCategoryDays(cat)}>
-              <Text style={styles.pillText}>{settings.categoryExpiryDays[cat]} days</Text>
-            </TouchableOpacity>
+            <View style={styles.stepperRow}>
+              <TouchableOpacity
+                style={styles.stepperBtn}
+                onPress={() => adjustCategoryDays(cat, -1)}
+              >
+                <Text style={styles.stepperText}>−</Text>
+              </TouchableOpacity>
+              <Text style={styles.stepperValue}>{settings.categoryExpiryDays[cat]}d</Text>
+              <TouchableOpacity
+                style={styles.stepperBtn}
+                onPress={() => adjustCategoryDays(cat, 1)}
+              >
+                <Text style={styles.stepperText}>+</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         ))}
       </View>
@@ -176,6 +188,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.primaryDark,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  stepperBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#F3F4F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  stepperText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
+  },
+  stepperValue: {
+    minWidth: 36,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: COLORS.textPrimary,
   },
   aboutText: {
     fontSize: 12,

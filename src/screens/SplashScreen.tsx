@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
+import { Receipt, Leaf } from 'lucide-react-native';
 import { COLORS, APP_IDENTITY } from '../theme/theme';
 
 interface SplashScreenProps {
@@ -8,13 +9,13 @@ interface SplashScreenProps {
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const scaleAnim = useRef(new Animated.Value(0.88)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 600,
+        duration: 550,
         useNativeDriver: true,
       }),
       Animated.spring(scaleAnim, {
@@ -26,7 +27,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
 
     const timer = setTimeout(() => {
       onFinish();
-    }, 1600);
+    }, 1500);
 
     return () => clearTimeout(timer);
   }, [fadeAnim, scaleAnim, onFinish]);
@@ -40,7 +41,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
         ]}
       >
         <View style={styles.iconCircle}>
-          <Text style={styles.iconText}>FT</Text>
+          <Receipt size={38} color={COLORS.primary} />
+          <View style={styles.leafBadge}>
+            <Leaf size={18} color="#FFFFFF" />
+          </View>
         </View>
         <Text style={styles.title}>{APP_IDENTITY.name}</Text>
         <Text style={styles.tagline}>{APP_IDENTITY.tagline}</Text>
@@ -52,7 +56,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#ECFDF5',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -61,27 +65,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconCircle: {
-    width: 84,
-    height: 84,
+    width: 88,
+    height: 88,
     borderRadius: 24,
     backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
   },
-  iconText: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: COLORS.primary,
+  leafBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -6,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
   },
   title: {
     fontSize: 30,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: COLORS.textPrimary,
   },
   tagline: {
     fontSize: 14,
-    color: '#E6F7ED',
+    color: COLORS.textSecondary,
     marginTop: 6,
   },
 });

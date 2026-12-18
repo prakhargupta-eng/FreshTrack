@@ -1,8 +1,10 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Camera, User, CheckCircle2 } from 'lucide-react-native';
 import { BillScanResult, ScannedItem } from '../types/bill';
 import { COLORS, APP_IDENTITY } from '../theme/theme';
 import { billScannerService } from '../services/billScannerService';
+import { CategoryIcon } from '../components/CategoryIcon';
 
 interface HomeDashboardScreenProps {
   bill: BillScanResult | null;
@@ -17,40 +19,48 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
 }) => {
   const items: ScannedItem[] = bill?.items || [];
   const expiringSoon = [...items]
-    .filter(item => item.estimatedShelfLifeDays <= 7)
+    .filter(item => item.expiryDate !== 'No Expiry' && item.estimatedShelfLifeDays <= 7)
     .sort((a, b) => a.estimatedShelfLifeDays - b.estimatedShelfLifeDays);
 
-  const urgentCount = items.filter(item => item.estimatedShelfLifeDays <= 3).length;
+  const urgentCount = items.filter(
+    item => item.expiryDate !== 'No Expiry' && item.estimatedShelfLifeDays <= 3,
+  ).length;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Brand Header */}
       <View style={styles.header}>
-        <Text style={styles.brandTitle}>{APP_IDENTITY.name}</Text>
-        <Text style={styles.brandTagline}>{APP_IDENTITY.tagline}</Text>
+        <View>
+          <Text style={styles.brandTitle}>{APP_IDENTITY.name}</Text>
+          <Text style={styles.brandTagline}>{APP_IDENTITY.tagline}</Text>
+        </View>
+        <View style={styles.avatarCircle}>
+          <User size={18} color={COLORS.primary} />
+        </View>
       </View>
 
       {/* Quick Stats */}
       <View style={styles.statsRow}>
         <View style={styles.statCard}>
-          <Text style={styles.statValue}>{items.length}</Text>
           <Text style={styles.statLabel}>Total Items</Text>
+          <Text style={styles.statValue}>{items.length}</Text>
         </View>
         <View style={[styles.statCard, urgentCount > 0 && styles.statCardWarning]}>
+          <Text style={styles.statLabel}>Expiring ≤ 3d</Text>
           <Text style={[styles.statValue, urgentCount > 0 && styles.statValueWarning]}>
             {urgentCount}
           </Text>
-          <Text style={styles.statLabel}>Expiring ≤ 3d</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={styles.statValue}>${(bill?.totalAmount || 0).toFixed(2)}</Text>
           <Text style={styles.statLabel}>Total Value</Text>
+          <Text style={styles.statValue}>${(bill?.totalAmount || 0).toFixed(2)}</Text>
         </View>
       </View>
 
       {/* Quick Scan CTA */}
       <TouchableOpacity style={styles.scanCta} onPress={onNavigateToScan}>
-        <Text style={styles.scanCtaText}>📷 Scan New Bill</Text>
+        <Camera size={18} color="#FFFFFF" />
+        <Text style={styles.scanCtaText}>Scan New Bill</Text>
       </TouchableOpacity>
 
       {/* Expiring This Week */}
@@ -65,6 +75,7 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
 
       {expiringSoon.length === 0 ? (
         <View style={styles.emptyCard}>
+          <CheckCircle2 size={28} color={COLORS.primary} />
           <Text style={styles.emptyTitle}>All Clear!</Text>
           <Text style={styles.emptySubtitle}>
             No items expiring within 7 days. Scan a grocery bill to start tracking.
@@ -75,8 +86,11 @@ export const HomeDashboardScreen: React.FC<HomeDashboardScreenProps> = ({
           const badgeColor = billScannerService.getExpiryColor(item.expiryStatus);
           return (
             <View key={item.id} style={styles.itemRow}>
+              <CategoryIcon category={item.category} />
               <View style={styles.itemInfo}>
-                <Text style={styles.itemName}>{item.name}</Text>
+                <Text style={styles.itemName} numberOfLines={1}>
+                  {item.name}
+                </Text>
                 <Text style={styles.itemMeta}>
                   {item.category} • Expires {item.expiryDate}
                 </Text>
@@ -104,17 +118,30 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 16,
   },
   brandTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
-    color: COLORS.primary,
+    color: COLORS.textPrimary,
   },
   brandTagline: {
-    fontSize: 13,
+    fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 2,
+  },
+  avatarCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#ECFDF5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
   },
   statsRow: {
     flexDirection: 'row',
@@ -138,6 +165,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.textPrimary,
+    marginTop: 4,
   },
   statValueWarning: {
     color: COLORS.expiry.warning,
@@ -145,13 +173,15 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 11,
     color: COLORS.textSecondary,
-    marginTop: 4,
   },
   scanCta: {
+    flexDirection: 'row',
     backgroundColor: COLORS.accent,
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     marginBottom: 20,
   },
   scanCtaText: {
@@ -182,12 +212,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: COLORS.border,
+    gap: 6,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: 'bold',
     color: COLORS.textPrimary,
-    marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 12,
@@ -196,7 +226,6 @@ const styles = StyleSheet.create({
   },
   itemRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: 12,
@@ -204,10 +233,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
+    gap: 10,
   },
   itemInfo: {
     flex: 1,
-    paddingRight: 8,
   },
   itemName: {
     fontSize: 14,

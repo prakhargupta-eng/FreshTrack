@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StatusBar, StyleSheet, View, Text, TouchableOpacity } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Home, List, ScanLine, Bell, Settings } from 'lucide-react-native';
 import { BillScannerScreen } from './src/screens/BillScannerScreen';
 import { HomeDashboardScreen } from './src/screens/HomeDashboardScreen';
 import { AlertsScreen } from './src/screens/AlertsScreen';
@@ -48,6 +49,8 @@ function AppContent() {
     );
   }
 
+  const iconColor = (tab: TabKey) => (activeTab === tab ? COLORS.primary : COLORS.textSecondary);
+
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <View style={styles.content}>
@@ -64,27 +67,44 @@ function AppContent() {
         {activeTab === 'settings' && <SettingsScreen onClearAllData={handleClearAllData} />}
       </View>
 
-      {/* 5-Tab Bottom Navigation */}
+      {/* 5-Tab Bottom Navigation matching FreshTrack design */}
       <View style={styles.tabBar}>
         <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('home')}>
+          <Home size={20} color={iconColor('home')} />
           <Text style={[styles.tabLabel, activeTab === 'home' && styles.tabLabelActive]}>
             Home
           </Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('items')}>
+          <List size={20} color={iconColor('items')} />
           <Text style={[styles.tabLabel, activeTab === 'items' && styles.tabLabelActive]}>
             Items
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.scanTabButton} onPress={() => setActiveTab('scan')}>
-          <Text style={styles.scanTabLabel}>Scan</Text>
+        <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('scan')}>
+          <View
+            style={[
+              styles.scanIconWrap,
+              activeTab === 'scan' && styles.scanIconWrapActive,
+            ]}
+          >
+            <ScanLine
+              size={22}
+              color={activeTab === 'scan' ? '#FFFFFF' : COLORS.primary}
+            />
+          </View>
+          <Text style={[styles.tabLabel, activeTab === 'scan' && styles.tabLabelActive]}>
+            Scan
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('alerts')}>
+          <Bell size={20} color={iconColor('alerts')} />
           <Text style={[styles.tabLabel, activeTab === 'alerts' && styles.tabLabelActive]}>
             Alerts
           </Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.tabItem} onPress={() => setActiveTab('settings')}>
+          <Settings size={20} color={iconColor('settings')} />
           <Text style={[styles.tabLabel, activeTab === 'settings' && styles.tabLabelActive]}>
             Settings
           </Text>
@@ -117,16 +137,18 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
+    paddingHorizontal: 6,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 6,
+    justifyContent: 'center',
+    gap: 3,
   },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     color: COLORS.textSecondary,
   },
@@ -134,17 +156,16 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: 'bold',
   },
-  scanTabButton: {
-    backgroundColor: COLORS.accent,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginHorizontal: 4,
+  scanIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#ECFDF5',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  scanTabLabel: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: 'bold',
+  scanIconWrapActive: {
+    backgroundColor: COLORS.primary,
   },
 });
 

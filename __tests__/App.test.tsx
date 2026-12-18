@@ -6,6 +6,17 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 
+jest.mock('lucide-react-native', () => {
+  const MockReact = require('react');
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => (props: Record<string, unknown>) =>
+        MockReact.createElement('Icon', { name: String(prop), ...props }),
+    },
+  );
+});
+
 jest.mock('react-native-mmkv', () => ({
   createMMKV: () => ({
     getString: jest.fn(() => undefined),

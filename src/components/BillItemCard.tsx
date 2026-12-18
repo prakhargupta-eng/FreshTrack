@@ -1,7 +1,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Pencil, Trash2 } from 'lucide-react-native';
 import { ScannedItem } from '../types/bill';
 import { billScannerService } from '../services/billScannerService';
+import { CategoryIcon } from './CategoryIcon';
 
 interface BillItemCardProps {
   item: ScannedItem;
@@ -21,9 +23,10 @@ export const BillItemCard: React.FC<BillItemCardProps> = ({ item, onPress, onEdi
       style={styles.card}
     >
       <View style={styles.topRow}>
+        <CategoryIcon category={item.category} />
         <View style={styles.nameContainer}>
           <Text style={styles.name}>{item.name}</Text>
-          <View style={[styles.categoryBadge, { backgroundColor: categoryColor + '25', borderColor: categoryColor }]}>
+          <View style={[styles.categoryBadge, { backgroundColor: categoryColor + '20', borderColor: categoryColor }]}>
             <Text style={[styles.categoryText, { color: categoryColor }]}>{item.category}</Text>
           </View>
         </View>
@@ -34,7 +37,9 @@ export const BillItemCard: React.FC<BillItemCardProps> = ({ item, onPress, onEdi
         <View style={styles.expiryBadge}>
           <View style={[styles.dot, { backgroundColor: expiryColor }]} />
           <Text style={styles.expiryText}>
-            Expires: {item.expiryDate} ({item.estimatedShelfLifeDays} days left)
+            {item.expiryDate === 'No Expiry'
+              ? 'No Expiry'
+              : `Expires: ${item.expiryDate} (${item.estimatedShelfLifeDays} days left)`}
           </Text>
         </View>
       </View>
@@ -50,12 +55,14 @@ export const BillItemCard: React.FC<BillItemCardProps> = ({ item, onPress, onEdi
         <View style={styles.actionsRow}>
           {onEdit && (
             <TouchableOpacity style={styles.editBtn} onPress={() => onEdit(item)}>
-              <Text style={styles.editBtnText}>✏️ Edit</Text>
+              <Pencil size={13} color="#4B5563" />
+              <Text style={styles.editBtnText}>Edit</Text>
             </TouchableOpacity>
           )}
           {onDelete && (
             <TouchableOpacity style={styles.deleteBtn} onPress={() => onDelete(item.id)}>
-              <Text style={styles.deleteBtnText}>🗑️ Delete</Text>
+              <Trash2 size={13} color="#EF4444" />
+              <Text style={styles.deleteBtnText}>Delete</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -78,13 +85,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 10,
   },
   nameContainer: {
     flex: 1,
-    marginRight: 10,
+    marginRight: 6,
   },
   name: {
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontSize: 16,
     fontWeight: '700',
     marginBottom: 6,
@@ -101,7 +109,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   price: {
-    color: '#00CEC9',
+    color: '#2E9E5B',
     fontSize: 18,
     fontWeight: 'bold',
   },
@@ -113,7 +121,7 @@ const styles = StyleSheet.create({
   expiryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#161622',
+    backgroundColor: '#F3F4F6',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -125,26 +133,26 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   expiryText: {
-    color: '#D0D0E0',
+    color: '#374151',
     fontSize: 12,
     fontWeight: '500',
   },
   tipBox: {
     marginTop: 10,
-    backgroundColor: '#161624',
+    backgroundColor: '#ECFDF5',
     padding: 8,
     borderRadius: 8,
     borderLeftWidth: 3,
-    borderLeftColor: '#6C5CE7',
+    borderLeftColor: '#2E9E5B',
   },
   tipLabel: {
-    color: '#A0A0FF',
+    color: '#1F7A44',
     fontSize: 11,
     fontWeight: '700',
     marginBottom: 2,
   },
   tipText: {
-    color: '#B0B0C4',
+    color: '#374151',
     fontSize: 12,
     lineHeight: 16,
   },
@@ -155,6 +163,9 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#F3F4F6',
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -166,6 +177,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: '#FEE2E2',
     paddingHorizontal: 12,
     paddingVertical: 6,

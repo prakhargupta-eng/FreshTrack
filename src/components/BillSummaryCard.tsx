@@ -35,14 +35,14 @@ export const BillSummaryCard: React.FC<BillSummaryCardProps> = ({ bill }) => {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#1E1E2E',
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 14,
     marginTop: 12,
     marginBottom: 6,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#3E3E52',
+    borderColor: '#E5E7EB',
   },
   header: {
     flexDirection: 'row',
@@ -50,12 +50,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   storeName: {
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontSize: 18,
     fontWeight: 'bold',
   },
   date: {
-    color: '#A0A0B0',
+    color: '#6B7280',
     fontSize: 12,
     marginTop: 2,
   },
@@ -63,25 +63,25 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   totalLabel: {
-    color: '#A0A0B0',
+    color: '#6B7280',
     fontSize: 11,
     textTransform: 'uppercase',
   },
   totalAmount: {
-    color: '#2ECC71',
+    color: '#2E9E5B',
     fontSize: 22,
     fontWeight: '800',
   },
   alertBox: {
     marginTop: 12,
-    backgroundColor: '#3D2A10',
+    backgroundColor: '#FFFBEB',
     padding: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#F1C40F',
+    borderColor: '#F59E0B',
   },
   alertText: {
-    color: '#F1C40F',
+    color: '#B45309',
     fontSize: 12,
     fontWeight: '600',
   },

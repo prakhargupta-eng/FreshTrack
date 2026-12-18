@@ -11,8 +11,10 @@ import {
   Alert,
   PermissionsAndroid,
   Platform,
+  TextInput,
 } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import { Camera, Image as ImageIcon, ShoppingCart, Plus, Search, Check } from 'lucide-react-native';
 import { BillScanResult, ScannedItem } from '../types/bill';
 import { billScannerService } from '../services/billScannerService';
 import { notificationService } from '../services/notificationService';
@@ -21,6 +23,7 @@ import { BillItemCard } from '../components/BillItemCard';
 import { BillSummaryCard } from '../components/BillSummaryCard';
 import { AddProductModal } from '../components/AddProductModal';
 import { ProductDetailModal } from '../components/ProductDetailModal';
+import { CategoryIcon } from '../components/CategoryIcon';
 
 interface BillScannerScreenProps {
   mode?: 'scan' | 'items';
@@ -32,6 +35,7 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
   const [pendingScan, setPendingScan] = useState<BillScanResult | null>(null);
   const [capturedImageUri, setCapturedImageUri] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<ScannedItem | null>(null);
   const [detailItem, setDetailItem] = useState<ScannedItem | null>(null);
@@ -346,9 +350,14 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
   };
 
   const filteredItems = scannedBill
-    ? selectedCategory === 'All'
-      ? scannedBill.items
-      : scannedBill.items.filter(item => item.category === selectedCategory)
+    ? scannedBill.items.filter(item => {
+        const matchesCategory =
+          selectedCategory === 'All' || item.category === selectedCategory;
+        const matchesSearch =
+          !searchQuery.trim() ||
+          item.name.toLowerCase().includes(searchQuery.trim().toLowerCase());
+        return matchesCategory && matchesSearch;
+      })
     : [];
 
   return (
@@ -357,19 +366,27 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.headerTitle}>🧾 Bill & Receipt Scanner</Text>
-            <Text style={styles.headerSubtitle}>Offline OCR & AI Model Categorizer</Text>
+            <Text style={styles.headerTitle}>
+              {mode === 'scan' ? 'Scan Receipt' : 'My Items'}
+            </Text>
+            <Text style={styles.headerSubtitle}>FreshTrack • 100% Offline OCR</Text>
           </View>
-          <TouchableOpacity style={styles.aiInfoBadge} onPress={() => setShowAiInfo(!showAiInfo)}>
-            <Text style={styles.aiInfoBadgeText}>🧠 AI Models</Text>
-          </TouchableOpacity>
+          {mode === 'scan' ? (
+            <TouchableOpacity style={styles.aiInfoBadge} onPress={() => setShowAiInfo(!showAiInfo)}>
+              <Text style={styles.aiInfoBadgeText}>AI Models</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.aiInfoBadge} onPress={() => setIsAddModalOpen(true)}>
+              <Text style={styles.aiInfoBadgeText}>+ Add Item</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
       {/* AI Model Architecture Info Drawer */}
-      {showAiInfo && (
+      {mode === 'scan' && showAiInfo && (
         <View style={styles.aiInfoBox}>
-          <Text style={styles.aiInfoTitle}>🤖 Recommended Local AI Models:</Text>
+          <Text style={styles.aiInfoTitle}>Recommended Local AI Models:</Text>
           <Text style={styles.aiInfoText}>
             • <Text style={styles.bold}>ML Kit Text Recognition (OCR):</Text> Extracts raw line items from camera images offline ({'<'}100ms).{'\n'}
             • <Text style={styles.bold}>Qwen2.5-0.5B-Instruct / Llama-3.2-1B:</Text> Categorizes products, parses prices & predicts shelf-life/expiry dates.{'\n'}
@@ -378,39 +395,47 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
         </View>
       )}
 
-      {/* Camera & Scan Action Buttons */}
-      <View style={styles.scanBanner}>
-        <View style={styles.buttonRow}>
-          <TouchableOpacity
-            style={[styles.cameraButton, isScanning && styles.buttonDisabled]}
-            onPress={handleCaptureCameraPhoto}
-            disabled={isScanning}
-          >
-            <Text style={styles.buttonText}>📸 Open Camera</Text>
-          </TouchableOpacity>
+      {/* Camera & Scan Action Segmented Bar (only on Scan tab) */}
+      {mode === 'scan' && (
+        <View style={styles.scanBanner}>
+          <View style={styles.buttonRow}>
+            <TouchableOpacity
+              style={[styles.cameraButton, isScanning && styles.buttonDisabled]}
+              onPress={handleCaptureCameraPhoto}
+              disabled={isScanning}
+            >
+              <Camera size={14} color="#FFFFFF" />
+              <Text style={styles.buttonText}>Camera</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.galleryButton, isScanning && styles.buttonDisabled]}
-            onPress={handlePickGalleryPhoto}
-            disabled={isScanning}
-          >
-            <Text style={styles.buttonText}>🖼️ Pick Photo</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.galleryButton, isScanning && styles.buttonDisabled]}
+              onPress={handlePickGalleryPhoto}
+              disabled={isScanning}
+            >
+              <ImageIcon size={14} color="#1F2937" />
+              <Text style={styles.galleryButtonText}>Photo</Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.addManualButton}
-            onPress={handleScanSingleProduct}
-          >
-            <Text style={styles.addManualButtonText}>🛒 1-by-1</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.addManualButton}
-            onPress={() => setIsAddModalOpen(true)}
-          >
-            <Text style={styles.addManualButtonText}>➕ Manual</Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.oneByOneButton}
+              onPress={handleScanSingleProduct}
+              disabled={isScanning}
+            >
+              <ShoppingCart size={14} color="#FFFFFF" />
+              <Text style={styles.buttonText}>1-by-1</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.galleryButton}
+              onPress={() => setIsAddModalOpen(true)}
+            >
+              <Plus size={14} color="#1F2937" />
+              <Text style={styles.galleryButtonText}>Manual</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      )}
 
       {/* Loading Overlay */}
       {isScanning && (
@@ -423,7 +448,7 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
       )}
 
       {/* Captured Image Thumbnail Banner */}
-      {!isScanning && capturedImageUri && (
+      {mode === 'scan' && !isScanning && capturedImageUri && (
         <View style={styles.imagePreviewBanner}>
           <Image source={{ uri: capturedImageUri }} style={styles.receiptThumbnail} />
           <View style={styles.previewInfo}>
@@ -434,10 +459,10 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
       )}
 
       {/* Staged Scanned Bill Table + Confirm to Add to Main Table */}
-      {!isScanning && pendingScan && (
+      {mode === 'scan' && !isScanning && pendingScan && (
         <View style={styles.pendingTableCard}>
           <Text style={styles.pendingTableTitle}>
-            📋 Scanned Bill ({pendingScan.items.length} items • ${pendingScan.totalAmount.toFixed(2)})
+            Scanned Bill ({pendingScan.items.length} items • ${pendingScan.totalAmount.toFixed(2)})
           </Text>
           <View style={styles.tableHeaderRow}>
             <Text style={[styles.tableHeaderCell, styles.colProduct]}>Product</Text>
@@ -459,9 +484,12 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
                 <Text style={styles.categoryGroupHeader}>{categoryName}</Text>
                 {categoryItems.map(item => (
                   <View key={item.id} style={styles.tableRow}>
-                    <Text style={[styles.tableCell, styles.colProduct]} numberOfLines={1}>
-                      {item.name}
-                    </Text>
+                    <View style={[styles.colProductRow, styles.colProduct]}>
+                      <CategoryIcon category={item.category} size={14} />
+                      <Text style={styles.tableCell} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                    </View>
                     <Text style={[styles.tableCell, styles.colExpiry]} numberOfLines={1}>
                       {item.expiryDate === 'No Expiry'
                         ? 'No Expiry'
@@ -479,7 +507,8 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
           <Text style={styles.pendingPromptText}>Add these items to your Main Table?</Text>
           <View style={styles.pendingActionsRow}>
             <TouchableOpacity style={styles.confirmTableButton} onPress={handleConfirmAddToMainTable}>
-              <Text style={styles.confirmTableButtonText}>✓ Add to Main Table</Text>
+              <Check size={15} color="#FFFFFF" />
+              <Text style={styles.confirmTableButtonText}>Add to Main Table</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.discardTableButton} onPress={handleDiscardPendingScan}>
               <Text style={styles.discardTableButtonText}>Discard</Text>
@@ -491,11 +520,24 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
       {/* Empty State */}
       {mode === 'scan' && !isScanning && !pendingScan && (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyIcon}>📷</Text>
+          <View style={styles.emptyIconCircle}>
+            <Camera size={36} color="#2E9E5B" />
+          </View>
           <Text style={styles.emptyTitle}>Ready to Scan Receipt</Text>
           <Text style={styles.emptyText}>
-            Tap "Open Camera" to snap a picture of your grocery bill, or tap "Pick Photo" from your gallery.
-            Local OCR & AI will extract products, prices, categories, and calculate expiry dates.
+            Tap "Camera" to snap a grocery bill, "Photo" from gallery, or "1-by-1" to scan products like a checkout counter.
+          </Text>
+        </View>
+      )}
+
+      {mode === 'items' && !isScanning && !scannedBill && (
+        <View style={styles.emptyContainer}>
+          <View style={styles.emptyIconCircle}>
+            <ShoppingCart size={36} color="#2E9E5B" />
+          </View>
+          <Text style={styles.emptyTitle}>No Items Tracked Yet</Text>
+          <Text style={styles.emptyText}>
+            Scan a grocery bill or tap "+ Add Item" to start tracking expiry dates.
           </Text>
         </View>
       )}
@@ -503,6 +545,17 @@ export const BillScannerScreen: React.FC<BillScannerScreenProps> = ({ mode = 'sc
       {/* Scanned Results */}
       {mode === 'items' && !isScanning && scannedBill && (
         <View style={styles.resultsContainer}>
+          <View style={styles.searchBarBox}>
+            <Search size={16} color="#9CA3AF" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search food items..."
+              placeholderTextColor="#9CA3AF"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+
           <BillSummaryCard bill={scannedBill} />
 
           {/* Category Filter Chips */}
@@ -617,9 +670,9 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#1E1E2E',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#2E2E3E',
+    borderBottomColor: '#E5E7EB',
   },
   headerRow: {
     flexDirection: 'row',
@@ -627,53 +680,57 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontSize: 19,
     fontWeight: 'bold',
   },
   headerSubtitle: {
-    color: '#A0A0B0',
+    color: '#6B7280',
     fontSize: 12,
     marginTop: 2,
   },
   aiInfoBadge: {
-    backgroundColor: '#6C5CE7',
+    backgroundColor: '#ECFDF5',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#2E9E5B',
   },
   aiInfoBadgeText: {
-    color: '#FFFFFF',
+    color: '#1F7A44',
     fontSize: 11,
     fontWeight: 'bold',
   },
   aiInfoBox: {
-    backgroundColor: '#1C1C2D',
+    backgroundColor: '#FFFFFF',
     padding: 12,
     marginHorizontal: 12,
     marginTop: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#6C5CE7',
+    borderColor: '#E5E7EB',
   },
   aiInfoTitle: {
-    color: '#00CEC9',
+    color: '#2E9E5B',
     fontWeight: 'bold',
     fontSize: 13,
     marginBottom: 4,
   },
   aiInfoText: {
-    color: '#D0D0E0',
+    color: '#374151',
     fontSize: 12,
     lineHeight: 18,
   },
   bold: {
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: '#1F2937',
   },
   scanBanner: {
     padding: 12,
-    backgroundColor: '#181826',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
   },
   buttonRow: {
     flexDirection: 'row',
@@ -681,68 +738,82 @@ const styles = StyleSheet.create({
   },
   cameraButton: {
     flex: 1,
-    backgroundColor: '#6C5CE7',
-    paddingVertical: 11,
+    flexDirection: 'row',
+    gap: 5,
+    backgroundColor: '#2E9E5B',
+    paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   galleryButton: {
     flex: 1,
-    backgroundColor: '#3498DB',
-    paddingVertical: 11,
+    flexDirection: 'row',
+    gap: 5,
+    backgroundColor: '#F3F4F6',
+    paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
   },
-  addManualButton: {
+  oneByOneButton: {
     flex: 1,
-    backgroundColor: '#00CEC9',
-    paddingVertical: 11,
+    flexDirection: 'row',
+    gap: 5,
+    backgroundColor: '#FF8A3D',
+    paddingVertical: 10,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonDisabled: {
-    backgroundColor: '#3E3E54',
+    backgroundColor: '#9CA3AF',
   },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  galleryButtonText: {
+    color: '#1F2937',
+    fontSize: 11,
     fontWeight: 'bold',
   },
   addManualButtonText: {
-    color: '#000000',
-    fontSize: 12,
+    color: '#FFFFFF',
+    fontSize: 11,
     fontWeight: 'bold',
   },
   imagePreviewBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1E1E2E',
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 14,
     marginTop: 10,
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#3E3E52',
+    borderColor: '#E5E7EB',
   },
   receiptThumbnail: {
     width: 44,
     height: 44,
     borderRadius: 8,
     marginRight: 10,
+    backgroundColor: '#F3F4F6',
   },
   previewInfo: {
     flex: 1,
   },
   previewTitle: {
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontWeight: 'bold',
     fontSize: 14,
   },
   previewSubtitle: {
-    color: '#00CEC9',
+    color: '#2E9E5B',
     fontSize: 11,
     marginTop: 2,
   },
@@ -753,7 +824,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   loadingText: {
-    color: '#A0A0B0',
+    color: '#6B7280',
     fontSize: 14,
     marginTop: 14,
     textAlign: 'center',
@@ -765,24 +836,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 32,
   },
-  emptyIcon: {
-    fontSize: 54,
-    marginBottom: 12,
+  emptyIconCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#ECFDF5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 14,
   },
   emptyTitle: {
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 8,
   },
   emptyText: {
-    color: '#808096',
+    color: '#6B7280',
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
   },
   resultsContainer: {
     flex: 1,
+  },
+  searchBarBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 14,
+    marginTop: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#1F2937',
   },
   filterScroll: {
     flexGrow: 0,
@@ -795,28 +889,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   filterChip: {
-    backgroundColor: '#1E1E2E',
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#2E2E40',
+    borderColor: '#E5E7EB',
   },
   filterChipActive: {
-    backgroundColor: '#00CEC9',
-    borderColor: '#00CEC9',
+    backgroundColor: '#2E9E5B',
+    borderColor: '#2E9E5B',
   },
   filterChipText: {
-    color: '#A0A0B0',
+    color: '#6B7280',
     fontSize: 12,
     fontWeight: '600',
   },
   filterChipTextActive: {
-    color: '#000000',
+    color: '#FFFFFF',
     fontWeight: 'bold',
   },
   listContent: {
-    paddingBottom: 80,
+    paddingBottom: 24,
   },
   askAiContainer: {
     position: 'absolute',
@@ -825,7 +919,7 @@ const styles = StyleSheet.create({
     right: 14,
   },
   askAiButton: {
-    backgroundColor: '#00B894',
+    backgroundColor: '#2E9E5B',
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
@@ -837,17 +931,17 @@ const styles = StyleSheet.create({
   },
   pendingTableCard: {
     flex: 1,
-    backgroundColor: '#1E1E2E',
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 14,
     marginTop: 10,
     marginBottom: 10,
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#6C5CE7',
+    borderColor: '#E5E7EB',
   },
   pendingTableTitle: {
-    color: '#FFFFFF',
+    color: '#1F2937',
     fontSize: 14,
     fontWeight: 'bold',
     marginBottom: 8,
@@ -858,24 +952,31 @@ const styles = StyleSheet.create({
   tableHeaderRow: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    borderBottomColor: '#2D2D44',
+    borderBottomColor: '#E5E7EB',
     paddingBottom: 6,
     marginBottom: 4,
   },
   tableHeaderCell: {
-    color: '#A0A0B0',
+    color: '#6B7280',
     fontSize: 12,
     fontWeight: '700',
   },
   tableRow: {
     flexDirection: 'row',
-    paddingVertical: 5,
+    alignItems: 'center',
+    paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#26263A',
+    borderBottomColor: '#F3F4F6',
+  },
+  colProductRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   tableCell: {
-    color: '#E0E0F0',
+    color: '#1F2937',
     fontSize: 12,
+    flexShrink: 1,
   },
   colProduct: {
     flex: 1,
@@ -883,15 +984,15 @@ const styles = StyleSheet.create({
   },
   colExpiry: {
     width: 102,
-    color: '#F1C40F',
+    color: '#D97706',
     fontSize: 11,
     textAlign: 'left',
   },
   categoryGroup: {
-    marginTop: 6,
+    marginTop: 8,
   },
   categoryGroupHeader: {
-    color: '#00CEC9',
+    color: '#2E9E5B',
     fontSize: 11,
     fontWeight: 'bold',
     textTransform: 'uppercase',
@@ -907,7 +1008,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   pendingPromptText: {
-    color: '#A29BFE',
+    color: '#6B7280',
     fontSize: 12,
     fontWeight: '600',
     marginTop: 10,
@@ -919,9 +1020,12 @@ const styles = StyleSheet.create({
   },
   confirmTableButton: {
     flex: 1,
-    backgroundColor: '#00B894',
-    paddingVertical: 10,
-    borderRadius: 8,
+    flexDirection: 'row',
+    gap: 6,
+    justifyContent: 'center',
+    backgroundColor: '#2E9E5B',
+    paddingVertical: 11,
+    borderRadius: 10,
     alignItems: 'center',
   },
   confirmTableButtonText: {
@@ -930,14 +1034,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   discardTableButton: {
-    backgroundColor: '#2D2D44',
-    paddingVertical: 10,
+    backgroundColor: '#F3F4F6',
+    paddingVertical: 11,
     paddingHorizontal: 14,
-    borderRadius: 8,
+    borderRadius: 10,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
   },
   discardTableButtonText: {
-    color: '#A0A0B0',
+    color: '#4B5563',
     fontWeight: '600',
     fontSize: 13,
   },
